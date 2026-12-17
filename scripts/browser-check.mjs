@@ -145,6 +145,11 @@ try {
   await dark(false);
   // Too narrow to dock: ticks on the right edge. Hovering peeks the list; the toolbar pins it, a pick jumps and closes it.
   await page.locator('.dsn-outline-ticks').waitFor(); assert.equal(await page.locator('.dsn-outline').count(), 0);
+  // Once per run the list shows by itself, without taking the focus, then tucks back into the ticks.
+  await page.locator('.dsn-outline-float[data-peek="shown"]').waitFor({ timeout: 3000 });
+  assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.dsn-outline-panel')), false);
+  await page.locator('.dsn-outline-float[data-peek="tucking"]').waitFor({ timeout: 4000 });
+  await page.locator('.dsn-outline-float[data-peek]').waitFor({ state: 'detached', timeout: 3000 });
   await page.locator('.dsn-outline-ticks').hover(); await page.locator('.dsn-outline-panel').waitFor({ state: 'visible' });
   await shot('compact-peek');
   await page.mouse.move(300, 500); await page.locator('.dsn-outline-panel').waitFor({ state: 'hidden' });
@@ -316,7 +321,7 @@ try {
   const result = { ...report, entryBytes, pageBytes, readingReadyMs, idleRequests,
     longTasks: [...firstSessionLongTasks, ...await page.evaluate(() => window.__longTasks)],
     lazyLoading: 'entry only before opening; editor/diagram chunks absent until used',
-    outline: `${outlineLinks} sections, click navigation and scroll spy passed; ticks with peek and pinned list where it cannot dock; survives note switches`, motion: 'rail column and drawer, menus and dialogs animate out before unmounting', themes: 'default / book / article, remembered', filter: 'title match, Enter opens, Esc clears', contextMenu: 'passed', editingShortcut: 'Ctrl+E toggles reading and the last editing layout',
+    outline: `${outlineLinks} sections, click navigation and scroll spy passed; ticks with peek and pinned list where it cannot dock, shown by itself once per run; survives note switches`, motion: 'rail column and drawer, menus and dialogs animate out before unmounting', themes: 'default / book / article, remembered', filter: 'title match, Enter opens, Esc clears', contextMenu: 'passed', editingShortcut: 'Ctrl+E toggles reading and the last editing layout',
     migration: 'copied files, committed settings, deleted empty old folder', dragImport: 'passed including name collisions', explorerDispatch: 'active directory verified; OS window mocked',
     largeDocumentGuard: 'passed', closedPanelRequests: 0,
     sample: 'loads on demand, read-only, saved as an ordinary note', allNotes: 'latest edit first, opens notes, shown after deleting the open note',

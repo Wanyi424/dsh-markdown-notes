@@ -20,7 +20,7 @@ const clients = await Promise.all(chunks.map(([entry, file]) => build({
   entryPoints: [entry], outfile: `lib/${file}`, bundle: true,
   platform: 'browser', target: 'chrome130', format: 'cjs', jsx: 'transform', minify: true, metafile: true,
   external: ['react', 'react/jsx-runtime', 'react-dom'], plugins: [cssText],
-  banner: { js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(file === 'client.js' ? 'dsh-markdown-notes' : 'dsh-markdown-notes/' + file)}, factory(require) { const module = { exports: {} }; const exports = module.exports;` },
+  banner: { js: `window.__ModuleLoader__.load({ id: "dsh-markdown-notes"${file === 'client.js' ? '' : `, chunk: ${JSON.stringify(file)}` }, factory(require) { const module = { exports: {} }; const exports = module.exports;` },
   footer: { js: 'return module.exports; } });' },
   define: { 'process.env.NODE_ENV': '"production"' },
 })));

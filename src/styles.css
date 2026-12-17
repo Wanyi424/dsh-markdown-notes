@@ -240,8 +240,8 @@
 
 /*
  * Contents. With room, a calm list docked beside the article. Elsewhere, one tick per heading on the preview's right edge:
- * the shape of the document at a glance, the current section in accent. Hovering the ticks peeks the list after a short
- * intent delay; the toolbar button pins it open.
+ * the shape of the document at a glance, the current section in accent. The ticks are a control, so they keep about 3:1
+ * against the page (WCAG 1.4.11). Hovering the ticks peeks the list after a short intent delay; the toolbar button pins it open.
  */
 .dsn-contents p { margin: 0 0 10px; padding-left: 12px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--dsn-fg-3); }
 .dsn-contents ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--dsn-line); }
@@ -251,16 +251,19 @@
 .dsn-outline { flex: 0 0 196px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow: auto; padding: 44px 0 40px; scrollbar-width: none; animation: dsn-slide-in .26s var(--dsn-ease); }
 .dsn-outline-float { position: absolute; z-index: 20; top: 18px; right: 12px; bottom: 18px; width: 28px; pointer-events: none; animation: dsn-fade .2s ease; }
 .dsn-outline-ticks { --step: clamp(3px, calc(60vh / var(--count)), 9px); display: flex; flex-direction: column; align-items: flex-end; max-height: 100%; overflow: hidden; padding: 6px 4px; pointer-events: auto; cursor: pointer; }
-.dsn-outline-ticks i { flex: none; width: 16px; height: var(--step); padding: calc((var(--step) - 2px) / 2) 0; border-radius: 2px; background: var(--dsn-line-2) content-box; transform: scaleX(calc(1 - var(--level, 0) * .25)); transform-origin: right; transition: transform .22s var(--dsn-ease), background-color .2s; }
-.dsn-outline-ticks:hover i { background-color: var(--dsn-fg-3); }
+.dsn-outline-ticks i { flex: none; width: 16px; height: var(--step); padding: calc((var(--step) - 2px) / 2) 0; border-radius: 2px; background: color-mix(in srgb, var(--dsn-fg-3) 85%, var(--dsn-line-2)) content-box; transform: scaleX(calc(1 - var(--level, 0) * .25)); transform-origin: right; transition: transform .22s var(--dsn-ease), background-color .2s; }
+.dsn-outline-ticks:hover i { background-color: var(--dsn-fg-2); }
 .dsn-outline-ticks i[data-active] { background-color: var(--dsn-accent); transform: none; }
 /*
  * The list overlaps the empty left padding of the ticks by 6 px, so the pointer passes straight from ticks to list.
  * It scrolls vertically only, without a visible scrollbar; the current entry is scrolled into view when it opens.
  */
 .dsn-outline-panel { position: absolute; top: 0; right: calc(100% - 6px); width: 264px; max-height: min(66vh, 100%); overflow: hidden auto; padding: 14px 8px 10px 6px; border: 1px solid var(--dsn-line); border-radius: 12px; background: var(--dsn-overlay); box-shadow: 0 18px 44px -14px var(--dsn-scrim), 0 2px 6px var(--dsn-mask); pointer-events: auto; scrollbar-width: none; overscroll-behavior: contain; visibility: hidden; opacity: 0; transform: translateX(12px) scale(.98); transform-origin: top right; transition: opacity .16s ease, transform .2s var(--dsn-ease-exit), visibility 0s linear .2s; }
-.dsn-outline-float:has(.dsn-outline-ticks:hover) .dsn-outline-panel, .dsn-outline-panel:hover, .dsn-outline-panel:focus-within, .dsn-outline-float[data-open] .dsn-outline-panel { visibility: visible; opacity: 1; transform: none; transition: opacity .22s ease, transform .34s var(--dsn-ease-enter), visibility 0s; }
+.dsn-outline-float:has(.dsn-outline-ticks:hover) .dsn-outline-panel, .dsn-outline-panel:hover, .dsn-outline-panel:focus-within, .dsn-outline-float[data-open] .dsn-outline-panel, .dsn-outline-float[data-peek='shown'] .dsn-outline-panel { visibility: visible; opacity: 1; transform: none; transition: opacity .22s ease, transform .34s var(--dsn-ease-enter), visibility 0s; }
 .dsn-outline-float:not([data-open]):has(.dsn-outline-ticks:hover) .dsn-outline-panel { transition-delay: .12s; }
+/* The once-per-run demo ends by tucking the list into the ticks, which then light up where it landed. */
+.dsn-outline-float[data-peek='tucking'] .dsn-outline-panel { visibility: visible; pointer-events: none; transform-origin: right center; animation: dsn-outline-tuck .42s var(--dsn-ease-exit) both; }
+.dsn-outline-float[data-peek='tucking'] .dsn-outline-ticks i { animation: dsn-tick-glow .9s ease .24s both; }
 
 /* Empty library, empty page and drop target */
 .dsn-welcome, .dsn-blank { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 40px 28px; text-align: center; color: var(--dsn-fg-3); }
@@ -527,6 +530,8 @@
 @keyframes dsn-slide-in { from { opacity: 0; transform: translateX(12px); } }
 @keyframes dsn-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes dsn-toast-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@keyframes dsn-outline-tuck { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(18px) scaleX(.16); } }
+@keyframes dsn-tick-glow { 40% { background-color: var(--dsn-accent); } }
 @media (prefers-reduced-motion: reduce) {
   .dsn-root *, .dsn-root *::before, .dsn-root *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }

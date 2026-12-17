@@ -53,15 +53,50 @@ export const Outline = memo(function Outline({ headings, pane, label }: { headin
   return <nav className="dsn-outline dsn-contents" aria-label={label}><p>{label}</p><Entries headings={headings} active={active} onJump={jump} /></nav>;
 });
 
+/** The demo plays at most once per DSH run. */
+let demonstrated = false;
+
+/**
+ * The ticks alone are easy to miss. So once per DSH run, shortly after a document opens for reading, the list shows by
+ * itself for a moment and then tucks back into the ticks, which light up where it landed. It never takes the focus.
+ * Reading (scrolling, a click, a key) tucks it away early; pointing at it hands it over to the ordinary hover.
+ */
+function useDemo(enabled: boolean, pane: HTMLElement | null) {
+  const [phase, setPhase] = useState<'shown' | 'tucking' | null>(null), stop = useRef(() => {});
+  useEffect(() => {
+    if (!enabled || !pane || demonstrated) return;
+    let step: 'waiting' | 'shown' | 'done' = 'waiting';
+    let timer = setTimeout(() => { demonstrated = true; step = 'shown'; setPhase('shown'); timer = setTimeout(tuck, 2500); }, 500);
+    function tuck() { step = 'done'; setPhase('tucking'); timer = setTimeout(() => setPhase(null), 1200); }
+    // Reading before it shows cancels it for this document only; a later one may still play it.
+    const interrupt = () => {
+      if (step === 'shown') { clearTimeout(timer); tuck(); }
+      else if (step === 'waiting') { clearTimeout(timer); step = 'done'; }
+    };
+    stop.current = () => { clearTimeout(timer); step = 'done'; setPhase(null); };
+    const intents = ['wheel', 'pointerdown', 'touchstart'];
+    intents.forEach(name => pane.addEventListener(name, interrupt, { passive: true }));
+    document.addEventListener('keydown', interrupt);
+    return () => {
+      stop.current(); stop.current = () => {};
+      intents.forEach(name => pane.removeEventListener(name, interrupt)); document.removeEventListener('keydown', interrupt);
+    };
+  }, [enabled, pane]);
+  return [phase, useCallback(() => stop.current(), [])] as const;
+}
+
 /**
  * Where the docked list does not fit (narrow widths, the split view): one tick per heading on the right edge shows the
  * shape of the document and the current section. Hovering the ticks peeks the full list and a tick jumps straight to its
  * section; the toolbar button pins the list open, which is also the keyboard and touch path.
  */
-export const OutlineRail = memo(function OutlineRail({ headings, pane, label, open, onClose }: {
-  headings: Heading[]; pane: HTMLElement | null; label: string; open: boolean; onClose(restoreFocus: boolean): void;
+export const OutlineRail = memo(function OutlineRail({ headings, pane, label, open, demo, onClose }: {
+  headings: Heading[]; pane: HTMLElement | null; label: string; open: boolean;
+  /** Reading where the docked list does not fit: the place for the once-per-run demo. */
+  demo: boolean; onClose(restoreFocus: boolean): void;
 }) {
   const [active, jump] = useScrollSpy(headings, pane), panel = useRef<HTMLElement>(null);
+  const [peek, endDemo] = useDemo(demo && !open && headings.length > 0, pane);
   const level = levels(headings);
   useEffect(() => {
     const list = panel.current; if (!open || !list) return;
@@ -72,7 +107,7 @@ export const OutlineRail = memo(function OutlineRail({ headings, pane, label, op
     document.addEventListener('pointerdown', outside, true);
     return () => document.removeEventListener('pointerdown', outside, true);
   }, [open, onClose]);
-  return <div className="dsn-outline-float" data-open={open || undefined}>
+  return <div className="dsn-outline-float" data-open={open || undefined} data-peek={peek ?? undefined} onPointerEnter={endDemo}>
     <div className="dsn-outline-ticks" aria-hidden style={{ '--count': headings.length } as React.CSSProperties}>
       {headings.map(h => <i key={h.id} data-active={h.id === active || undefined} style={level(h)} onClick={() => jump(h.id)} />)}
     </div>

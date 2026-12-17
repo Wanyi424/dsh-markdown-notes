@@ -407,7 +407,7 @@ export function NotesPage({ controller: c, ctx }: { controller: NotesController;
                 {docked && <Outline headings={outline} pane={previewPane} label={t('outline')} />}
               </div>
             </div>
-            {railed && <OutlineRail headings={outline} pane={previewPane} label={t('outline')} open={tocOpen} onClose={closeToc} />}</div>}
+            {railed && <OutlineRail headings={outline} pane={previewPane} label={t('outline')} open={tocOpen} demo={reading && !roomy} onClose={closeToc} />}</div>}
           </div>
           {!reading && <footer className="dsn-status"><span>{t('characters', { count: state.content.length.toLocaleString() })} · {t('lines', { count: countLines(state.content).toLocaleString() })}</span><span>{t(sample ? 'sampleHint' : 'autosaveHint')}</span></footer>}
         </> : state.notes.length ? <AllNotes c={c} t={t} notes={state.notes} busy={state.busy} /> : <div className="dsn-welcome">
